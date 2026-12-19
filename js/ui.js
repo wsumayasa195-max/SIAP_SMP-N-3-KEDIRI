@@ -173,15 +173,41 @@
     row.push(cur); if (row.join('') !== '') rows.push(row);
     return rows;
   }
-  function csvKeObjek(text, alias) {
-    const rows = parseCsv(text); if (rows.length < 2) return [];
-    const norm = function (s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }, peta = {};
+  function rowsKeObjek(rows, alias) {
+    if (!rows || rows.length < 2) return [];
+    const norm = function (x) { return String(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }, peta = {};
     rows[0].forEach(function (h, i) { const nh = norm(h); Object.keys(alias).forEach(function (k) { if (peta[k] === undefined && (nh === norm(k) || alias[k].indexOf(nh) >= 0)) peta[k] = i; }); });
-    return rows.slice(1).map(function (r) { const o = {}; Object.keys(peta).forEach(function (k) { o[k] = (r[peta[k]] || '').trim(); }); return o; });
+    return rows.slice(1).filter(function (r) { return r.join('').trim() !== ''; }).map(function (r) { const o = {}; Object.keys(peta).forEach(function (k) { o[k] = String(r[peta[k]] == null ? '' : r[peta[k]]).trim(); }); return o; });
+  }
+  function csvKeObjek(text, alias) { return rowsKeObjek(parseCsv(text), alias); }
+  function bacaBiner(file) { return new Promise(function (res, rej) { const r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = rej; r.readAsArrayBuffer(file); }); }
+  /** Baca berkas Excel (.xlsx) atau CSV -> array objek berkunci nama kanonik (alias header fleksibel). */
+  async function bacaTabel(file, alias) {
+    const nama = String(file.name || '').toLowerCase();
+    if (/\.xls$/.test(nama)) throw new Error('Format .xls (Excel lama) belum didukung. Buka di Excel → Simpan Sebagai → "Excel Workbook (.xlsx)" atau "CSV UTF-8".');
+    if (/\.xlsx$/.test(nama)) { if (!window.XlsxLite) throw new Error('Pembaca Excel tidak termuat. Muat ulang halaman.'); return rowsKeObjek((await window.XlsxLite.read(await bacaBiner(file))).rows, alias); }
+    return csvKeObjek(await bacaFile(file), alias);
+  }
+  function unduhXlsx(nama, sheets) { unduhBlob(window.XlsxLite.build(sheets), nama); }
+  /** Pemilih format impor Excel/CSV. ikat(root, cb) memanggil cb('xlsx'|'csv') saat berubah (dan sekali di awal). */
+  function formatImpor() {
+    return {
+      html: '<div class="field" style="margin-bottom:12px"><label>Format berkas</label><div class="seg plain" data-fmt role="group" aria-label="Format berkas impor"><button type="button" data-f="xlsx" class="on">Excel (.xlsx)</button><button type="button" data-f="csv">CSV</button></div></div>',
+      ikat: function (root, cb) { const bt = $$('[data-fmt] button', root); bt.forEach(function (b) { b.addEventListener('click', function () { bt.forEach(function (x) { x.classList.toggle('on', x === b); }); cb(b.dataset.f); }); }); cb('xlsx'); }
+    };
+  }
+  /** Mengecilkan foto (potong tengah, rasio W:H) -> data URL JPEG. */
+  function kecilkanFoto(file, W, H, q) {
+    return new Promise(function (res, rej) {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), r = Math.max(W / img.width, H / img.height), w = img.width * r, h = img.height * r; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', q || 0.85)); };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('Berkas bukan gambar yang valid.')); }; img.src = url;
+    });
   }
   function bacaFile(file) { return new Promise(function (res, rej) { const r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = rej; r.readAsText(file); }); }
   function salin(teks) { return navigator.clipboard ? navigator.clipboard.writeText(teks).then(function () { toast('Disalin ke papan klip.', 'success', 1800); }) : Promise.resolve(); }
 
-  window.UI = { icon: icon, esc: esc, $: $, $$: $$, debounce: debounce, html: html, tgl: tgl, tglPendek: tglPendek, bulanIni: bulanIni, opsiBulan: opsiBulan, sapaan: sapaan, inisial: inisial, chip: chip, pill: pill, avatar: avatar, hydrate: hydrate, skeleton: skeleton, empty: empty, errorBox: errorBox, pager: pager, bindPager: bindPager, toast: toast, modal: modal, konfirmasi: konfirmasi, busy: busy, lineChart: lineChart, barChart: barChart, donut: donut, unduhBase64: unduhBase64, unduhBlob: unduhBlob, unduhCsv: unduhCsv, parseCsv: parseCsv, csvKeObjek: csvKeObjek, bacaFile: bacaFile, salin: salin, BLN_P: BLN_P };
+  function zona() { return (window.App && window.App.publik && window.App.publik.zona) || 'WITA'; }
+  window.UI = { zona: zona, icon: icon, esc: esc, $: $, $$: $$, debounce: debounce, html: html, tgl: tgl, tglPendek: tglPendek, bulanIni: bulanIni, opsiBulan: opsiBulan, sapaan: sapaan, inisial: inisial, chip: chip, pill: pill, avatar: avatar, hydrate: hydrate, skeleton: skeleton, empty: empty, errorBox: errorBox, pager: pager, bindPager: bindPager, toast: toast, modal: modal, konfirmasi: konfirmasi, busy: busy, lineChart: lineChart, barChart: barChart, donut: donut, unduhBase64: unduhBase64, unduhBlob: unduhBlob, unduhCsv: unduhCsv, parseCsv: parseCsv, csvKeObjek: csvKeObjek, rowsKeObjek: rowsKeObjek, bacaTabel: bacaTabel, bacaBiner: bacaBiner, unduhXlsx: unduhXlsx, formatImpor: formatImpor, kecilkanFoto: kecilkanFoto, bacaFile: bacaFile, salin: salin, BLN_P: BLN_P };
 })();
 window.Pages = window.Pages || {};

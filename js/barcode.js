@@ -13,7 +13,7 @@
     o = o || {}; const bars = code128(text), m = o.modul || 1.6, quiet = 10 * m; let x = quiet, rect = '';
     bars.split('').forEach(function (w, i) { const wd = Number(w) * m; if (i % 2 === 0) rect += '<rect x="' + x.toFixed(2) + '" y="0" width="' + wd.toFixed(2) + '" height="' + (o.tinggi || 44) + '" fill="' + (o.warna || '#0A1A3A') + '"/>'; x += wd; });
     const W = x + quiet, H = (o.tinggi || 44) + (o.tanpaTeks ? 0 : 13);
-    return '<svg class="barcode" viewBox="0 0 ' + W.toFixed(1) + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Barcode ' + String(text).replace(/"/g, '') + '">' + rect + (o.tanpaTeks ? '' : '<text x="' + (W / 2).toFixed(1) + '" y="' + (H - 2) + '" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="9" fill="' + (o.warna || '#0A1A3A') + '">' + String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text>') + '</svg>';
+    return '<svg class="barcode" viewBox="0 0 ' + W.toFixed(1) + ' ' + H + '" preserveAspectRatio="' + (o.stretch ? 'none' : 'xMidYMid meet') + '" role="img" aria-label="Barcode ' + String(text).replace(/"/g, '') + '">' + rect + (o.tanpaTeks ? '' : '<text x="' + (W / 2).toFixed(1) + '" y="' + (H - 2) + '" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="9" fill="' + (o.warna || '#0A1A3A') + '">' + String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text>') + '</svg>';
   }
   function qrSvg(text, o) {
     o = o || {}; const q = window.qrcode(0, 'M'); q.addData(String(text)); q.make();

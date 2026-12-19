@@ -155,19 +155,24 @@ Saat diminta **Password**, tempel **Personal Access Token** — layar tampak kos
 
 1. **Login darurat:** buka `https://USERNAME.github.io/siap/#/darurat` → masuk dengan `darurat` + sandi dari log setup.
 2. **Pengaturan → Rotasi kredensial darurat:** ganti sandi darurat (≥12 karakter).
-3. **Pengaturan → Pengaturan sekolah:** isi nama sekolah, tahun ajaran, semester, bulan awal semester → Simpan.
+3. **Pengaturan → Pengaturan sekolah:** isi nama sekolah, tahun ajaran, semester, bulan awal semester, dan **zona waktu** (bawaan **WITA** untuk Bali; WIB/WIT tersedia) → Simpan. Zona waktu menentukan jam pada catatan absensi dan pesan notifikasi.
 4. **Data Master → Akun → Tambah Admin/TU:** buat akun Tata Usaha (email + nama). Catat sandi awalnya, lalu **keluar** dan gunakan akun itu untuk pekerjaan harian.
 5. **Data Master → Guru:** tambah guru (atau isi satu per satu). Isi *Mata pelajaran*, *Kelas diampu*, dan *Wali kelas*.
-6. **Data Master → Siswa → Impor CSV:** unduh templat, isi dari Excel (Simpan sebagai **CSV UTF-8**), impor. Sistem menampilkan hasil **pindai dulu** sebelum menulis.
+6. **Data Master → Siswa → Impor Excel/CSV:** pilih format **Excel (.xlsx)** (disarankan) atau CSV → **Unduh templat** → isi data mulai baris 2 → pilih berkas. Sistem menampilkan hasil **pindai dulu** (berapa baru, diperbarui, dilewati, bermasalah) sebelum menulis. NIS dan nomor WA boleh berformat angka maupun teks. Berkas **.xls** lama: simpan ulang sebagai .xlsx. Menu **Kontak (CRM) → Impor Excel/CSV** bekerja sama.
    *Punya data lama di Google Sheets?* pakai tab **Migrasi** (tempel URL spreadsheet lama).
 7. **Data Master → Jadwal:** isi jadwal pelajaran (hari, jam, kelas, mapel, guru).
 8. **Buat akun:** tab **Siswa → Buat akun** (siswa + orang tua, username = NIS) dan tab **Guru → Buat akun guru**. Unduh/cetak daftar kredensial — **hanya tampil sekali**. Pengguna wajib mengganti sandi saat masuk pertama.
-9. **Kartu Pelajar:** pilih kelas → centang siswa → **Cetak / Simpan PDF**. Di dialog cetak pilih *Simpan sebagai PDF* atau printer kartu (ukuran CR80 85,6 × 54 mm). Foto siswa diunggah dari **Data Master → Siswa → ✏️ Ubah → Unggah foto** (disimpan privat di Drive).
+9. **Kartu Pelajar** (menu **Kartu Pelajar**, dua tab):
+   - **Desain & Pengaturan** (lakukan sekali): isi baris instansi/dinas, nama & alamat sekolah, judul, teks kaki; **unggah logo kiri, logo kanan, dan tanda tangan + stempel** kepala sekolah (PNG transparan paling rapi); pilih warna pita & aksen, watermark, dan nomor yang dicetak (**NISN** bila terisi, atau NIS); atur **sisi belakang** (petunjuk absensi, tempat/tanggal, nama & NIP pejabat, QR pribadi). Pratinjau depan & belakang berubah langsung → **Simpan desain kartu**. Desain berlaku untuk kartu cetak dan kartu digital siswa.
+   - **Cetak Kartu**: pilih kelas → centang siswa → pilih sisi (**Depan + Belakang** / Depan / Belakang) → **Cetak / Simpan PDF**. Kertas **A4**, 2 kolom (depan di kiri, belakang di kanan), ukuran CR80 85,6 × 54 mm, 5 baris per halaman. Di dialog cetak pilih *Simpan sebagai PDF* atau printer; matikan *Headers and footers*, skala **100%**.
+   - **NISN** diisi per siswa di **Data Master → Siswa** (atau kolom `NISN` pada impor Excel/CSV).
+   - **Foto siswa** diunggah dari **Data Master → Siswa → ✏️ Ubah → Unggah foto** (disimpan privat di Drive).
 10. **Notifikasi WA (Fonnte):**
     1. Daftar di <https://fonnte.com>, hubungkan nomor WhatsApp sekolah (scan QR di Fonnte), salin **token**.
     2. SIAP → **Notifikasi WA → Konfigurasi**: tempel token, nyalakan saklar WhatsApp, **Cek perangkat**, kirim **pesan tes**, **Simpan**.
     3. Pastikan nomor WA orang tua terisi di Data Siswa. Sejak itu, siswa **Alpa/Sakit/Izin** otomatis memicu pesan ke orang tua.
-11. **Pasang di HP:** buka situs di Chrome/Safari → *Tambahkan ke layar utama* (atau tombol **Pasang** yang muncul).
+11. **Foto profil:** menu **Pengaturan → Profil → Unggah foto** (semua peran). Foto dipotong persegi, disimpan privat di Drive, dan hanya dapat dilihat pemiliknya. Foto ini terpisah dari foto resmi siswa di kartu pelajar.
+12. **Pasang di HP:** buka situs di Chrome/Safari → *Tambahkan ke layar utama* (atau tombol **Pasang** yang muncul).
 
 ### Alur harian
 - **Guru:** Absensi → pilih kelas & mapel → scan kartu (scanner barcode USB / kamera HP) atau tandai manual → **Simpan Absensi**.
@@ -188,6 +193,19 @@ git push
 Tunggu 1–2 menit, lalu **Ctrl+Shift+R** (muat ulang paksa). Jika masih versi lama, buka di jendela Incognito.
 
 **Backend (setelah mengganti isi `.gs`):** Terapkan → **Kelola deployment** → ✏️ → **Versi: Versi baru** → **Terapkan**. URL `/exec` **tetap sama**, `config.js` tidak perlu diubah.
+
+### Pembaruan ke versi 1.2 (dari 1.0 atau 1.1)
+Versi 1.2: kartu pelajar depan-belakang + pengaturan desain, kolom NISN, zona waktu WITA, impor Excel, foto profil.
+1. **Backend:** ganti isi **semua berkas `.gs`** dan `appsscript.json` dengan versi terbaru (`Kode`, `Keamanan`, `Absensi`, `DataMaster`, `Notifikasi`, `CRM`, `Migrasi`) → simpan. *(Tempel `appsscript.json` agar zona waktu pemicu menjadi Asia/Makassar.)*
+2. Pilih fungsi **`setupAppEnvironment`** → **Jalankan** (aman diulang: hanya menambah kolom baru `Foto`/`NISN`; data & sandi tidak berubah; tidak membuat database baru).
+3. **Terapkan → Kelola deployment → ✏️ → Versi baru → Terapkan.**
+4. **Frontend:** ekstrak `siap-update-v1.2.zip`, salin **isi** folder `siap-smpn3-kediri` ke atas folder kerja Anda (pilih *Replace/Timpa*). ZIP pembaruan **tidak berisi `js/config.js`**, jadi URL Anda tidak tertimpa. Lalu:
+   ```bash
+   git add .
+   git commit -m "Update v1.2"
+   git push
+   ```
+5. Tunggu 1–2 menit, buka situs, tekan **Ctrl+Shift+R**.
 
 ---
 
@@ -221,4 +239,5 @@ Tunggu 1–2 menit, lalu **Ctrl+Shift+R** (muat ulang paksa). Jika masih versi l
 ## Batas yang perlu diketahui
 - Kuota email Gmail (±100/hari akun gratis, ±1.500 akun Workspace) → WhatsApp dijadikan kanal utama.
 - Absensi tersimpan per bulan pada sheet `Absensi_YYYY-MM`, **1 baris = 1 sesi** (bukan 1 baris per siswa) agar tetap cepat di sekolah besar. Detail per siswa tersedia di **Rekap → 👁️** dan ekspor.
+- Contoh isi awal desain kartu (instansi, alamat, pejabat) diambil dari contoh kartu SMP Negeri 3 Kediri, Tabanan; **ubah sesuai data resmi** di Kartu Pelajar → Desain & Pengaturan.
 - Fitur scan wajah **tidak** disertakan pada versi ini (akses kamera di peramban dan pengenalan wajah terlalu berat untuk HP sekolah); QR/kartu barcode menutup celah titip absen.

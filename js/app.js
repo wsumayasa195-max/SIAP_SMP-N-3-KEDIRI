@@ -92,14 +92,16 @@
       '<div class="side-foot"><div class="side-card"><b>' + esc(ROLE_LABEL[me.role]) + '</b><span>' + esc((App.publik.SEMESTER ? 'Semester ' + App.publik.SEMESTER + ' • ' : '') + 'TA ' + (App.publik.TAHUN_AJARAN || '')) + '</span></div></div></aside>' +
       '<div class="main"><header class="topbar">' + (staf ? '<div class="search">' + icon('search', 18) + '<input id="gs" type="search" placeholder="Cari siswa, kelas, atau NIS…" aria-label="Pencarian"></div>' : '') + '<div class="sp grow"></div>' +
       '<button class="icon-btn" id="bel" aria-label="Notifikasi">' + icon('bell', 22) + '<span class="dot hide" id="beln"></span></button>' +
-      '<button class="usr" id="usr" aria-haspopup="menu">' + U.avatar(me.nama, '', 38) + '<div><b>' + esc(me.nama) + '</b><span>' + esc(ROLE_LABEL[me.role]) + (me.kelas ? ' • Kelas ' + esc(me.kelas) : '') + '</span></div></button></header>' +
+      '<button class="usr" id="usr" aria-haspopup="menu"><span id="tav">' + U.avatar(me.nama, me.foto, 38) + '</span><div><b>' + esc(me.nama) + '</b><span>' + esc(ROLE_LABEL[me.role]) + (me.kelas ? ' • Kelas ' + esc(me.kelas) : '') + '</span></div></button></header>' +
       '<div id="offline" class="banner red hide" style="margin:12px 24px 0">' + icon('alert', 18) + 'Anda sedang offline. Perubahan tidak dapat disimpan sampai tersambung kembali.</div><main class="content" id="view" tabindex="-1"></main></div>' +
       '<nav class="bottomnav" aria-label="Menu utama">' + bnav + '</nav></div>';
     const gs = $('#gs'); if (gs) gs.addEventListener('keydown', function (e) { if (e.key === 'Enter' && gs.value.trim()) { App.go('data/siswa?cari=' + encodeURIComponent(gs.value.trim())); gs.blur(); } });
     $('#bel').addEventListener('click', function () { App.go(me.role === 'ADMIN' ? 'notifikasi' : me.role === 'GURU' ? 'absensi' : 'dashboard'); });
     $('#usr').addEventListener('click', function (e) { e.stopPropagation(); menuPengguna(); });
+    U.hydrate($('#tav'));
     setOffline();
   }
+  App.perbaruiAvatar = function () { const t = $('#tav'); if (t && App.me) { t.innerHTML = U.avatar(App.me.nama, App.me.foto, 38); U.hydrate(t); } };
   function menuPengguna() {
     const ada = $('.menu'); if (ada) { ada.remove(); return; }
     const m = U.html('<div class="menu" role="menu"><button data-a="set">' + icon('settings', 18) + 'Pengaturan akun</button><button data-a="out">' + icon('logout', 18) + 'Keluar</button><button data-a="all">' + icon('shield', 18) + 'Keluar dari semua perangkat</button></div>');

@@ -69,7 +69,7 @@
   }
   function riwayatTabel(list) {
     if (!list || !list.length) return U.empty('Belum ada riwayat', 'Catatan absensi akan tampil di sini setelah guru menginput kehadiran.');
-    return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Mata Pelajaran</th><th>Waktu</th><th class="right">Status</th></tr></thead><tbody>' + list.map(function (r) { return '<tr><td>' + esc(U.tgl(r.tanggal)) + '</td><td class="nm">' + esc(r.mapel) + '</td><td class="mut">' + esc(r.jam) + ' WIB</td><td class="right">' + U.chip(r.status) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    return '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tanggal</th><th>Mata Pelajaran</th><th>Waktu</th><th class="right">Status</th></tr></thead><tbody>' + list.map(function (r) { return '<tr><td>' + esc(U.tgl(r.tanggal)) + '</td><td class="nm">' + esc(r.mapel) + '</td><td class="mut">' + esc(r.jam) + ' ' + U.zona() + '</td><td class="right">' + U.chip(r.status) + '</td></tr>'; }).join('') + '</tbody></table></div>';
   }
 
   window.Pages.dashboard = {
