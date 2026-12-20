@@ -68,24 +68,65 @@
 
       // ---- scan ----
       async function scan(kode, kamera) {
-        kode = String(kode || '').trim(); if (!kode) return;
-        if (!sel.kelas || !sel.mapel) { fb('no', 'Pilih kelas dan mata pelajaran terlebih dahulu.'); beep(false); return; }
-        if (sel.tanggal !== today) { fb('no', 'Pemindaian hanya untuk hari ini.'); beep(false); return; }
+        kode = String(kode || '').trim(); if (!kode) return null;
+        const gagal = function (m) { fb('no', m); beep(false); return { ok: false, pesan: m }; };
+        if (!sel.kelas || !sel.mapel) return gagal('Pilih kelas dan mata pelajaran terlebih dahulu.');
+        if (sel.tanggal !== today) return gagal('Pemindaian hanya untuk hari ini.');
         const via = /^\d{4,20}-[A-Za-z0-9]{4}$/.test(kode) ? (kamera ? 'Q' : 'K') : 'M';
         const r = await A.call('absen.scan', { kode: kode, kelas: sel.kelas, mapel: sel.mapel, via: via });
-        if (r.success) { const n = r.data.siswa.nis; lokal[n] = 'Hadir'; asli[n] = 'Hadir'; barisSet(n, 'Hadir'); hitungDirty(); footer(); fb('ok', (r.data.sudahAda ? '✓ ' : '✓ ') + r.message); beep(true); const tr = $('tr[data-n="' + n + '"]', root); if (tr) tr.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-        else { fb('no', r.message); beep(false); }
+        if (!r.success) return gagal(r.message);
+        const n = r.data.siswa.nis; lokal[n] = 'Hadir'; asli[n] = 'Hadir'; barisSet(n, 'Hadir'); hitungDirty(); footer(); fb('ok', '✓ ' + r.message); beep(true);
+        const tr = $('tr[data-n="' + n + '"]', root); if (tr) tr.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        return { ok: true, pesan: r.message, nama: r.data.siswa.nama };
       }
-      const antri = function (k, kam) { rantai = rantai.then(function () { return scan(k, kam); }); };
+      const antri = function (k, kam, cb) { rantai = rantai.then(function () { return scan(k, kam); }).then(function (h) { if (cb && h) cb(h); }); };
 
+      // ---- kamera: BarcodeDetector bawaan bila ada; jika tidak (mis. Chrome Windows/Linux, Firefox) pakai jsQR (dimuat saat dibutuhkan) ----
+      let jsqrJanji = null;
+      function muatJsQR() {
+        if (window.jsQR) return Promise.resolve();
+        if (!jsqrJanji) jsqrJanji = new Promise(function (res, rej) { const el = document.createElement('script'); el.src = 'js/vendor/jsqr.js'; el.onload = res; el.onerror = function () { jsqrJanji = null; rej(new Error('gagal memuat')); }; document.head.appendChild(el); });
+        return jsqrJanji;
+      }
+      function pesanKamera(e) {
+        const n = e && e.name;
+        if (n === 'NotAllowedError' || n === 'SecurityError') return 'Izin kamera ditolak. Klik ikon gembok/kamera di sebelah alamat situs → izinkan Kamera, lalu coba lagi.';
+        if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'Kamera tidak ditemukan pada perangkat ini. Gunakan scanner barcode USB atau ketik NIS.';
+        if (n === 'NotReadableError' || n === 'AbortError') return 'Kamera sedang dipakai aplikasi lain (mis. Zoom/Meet). Tutup aplikasi itu lalu coba lagi.';
+        return 'Kamera tidak dapat diakses: ' + ((e && e.message) || 'kesalahan tidak dikenal') + '.';
+      }
       async function kamera() {
-        if (!('BarcodeDetector' in window)) { U.toast('Peramban ini belum mendukung pemindai kamera. Gunakan scanner barcode atau ketik NIS.', 'warn', 5000); return; }
-        let det; try { det = new window.BarcodeDetector({ formats: ['qr_code', 'code_128'] }); } catch (e) { U.toast('Pemindai kamera tidak tersedia.', 'warn'); return; }
-        const m = U.modal({ title: 'Pindai dengan kamera', size: 'lg', body: '<video id="cv" playsinline muted style="width:100%;border-radius:14px;background:#000;max-height:60vh"></video><div id="cf" class="scan-fb ok hide" style="margin-top:10px"></div><p class="hint" style="margin-top:8px">Arahkan kamera ke QR/barcode kartu. Jendela tetap terbuka untuk memindai siswa berikutnya.</p>', onClose: function () { stop(); } });
-        let timer = null, last = '', lastT = 0; const v = $('#cv', m.el);
-        const stop = function () { clearInterval(timer); if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } };
-        try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); v.srcObject = stream; await v.play(); } catch (e) { m.close(); U.toast('Kamera tidak dapat diakses. Izinkan akses kamera di pengaturan peramban.', 'error', 5000); return; }
-        timer = setInterval(async function () { try { const c = await det.detect(v); if (c.length) { const t = c[0].rawValue, now = Date.now(); if (t !== last || now - lastT > 3000) { last = t; lastT = now; if (navigator.vibrate) navigator.vibrate(40); antri(t, true); const f = $('#cf', m.el); f.classList.remove('hide'); f.textContent = 'Terbaca: ' + t; } } } catch (e) { /* abaikan */ } }, 300);
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { U.toast('Kamera hanya dapat dipakai lewat alamat HTTPS (https://…). Gunakan scanner barcode USB atau ketik NIS.', 'warn', 6000); return; }
+        let det = null;
+        if ('BarcodeDetector' in window) { try { const fm = await window.BarcodeDetector.getSupportedFormats(); if (fm.indexOf('qr_code') >= 0) det = new window.BarcodeDetector({ formats: ['qr_code', 'code_128'].filter(function (x) { return fm.indexOf(x) >= 0; }) }); } catch (e) { det = null; } }
+        if (!det) { try { await muatJsQR(); } catch (e) { U.toast('Pemindai QR gagal dimuat. Periksa koneksi internet lalu coba lagi, atau gunakan scanner barcode / ketik NIS.', 'error', 6000); return; } }
+        let aktif = true, timer = null, last = '', lastT = 0;
+        const stopStream = function () { if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } };
+        const stop = function () { aktif = false; clearTimeout(timer); stopStream(); };
+        const m = U.modal({ title: 'Pindai QR kartu', size: 'lg', onClose: stop, body: '<div class="vf"><video id="cv" playsinline muted autoplay></video><div class="bidik" aria-hidden="true"></div></div><div class="row gap-s wrap" id="cam-bar" style="margin-top:10px"></div><div id="cf" class="scan-fb neutral" style="margin-top:10px" aria-live="polite">Menunggu QR…</div>' +
+          '<p class="hint" style="margin-top:8px">Arahkan kamera ke <b>QR Code</b> pada kartu (sisi belakang) atau QR di layar HP siswa. Jarak ±10–20 cm, cahaya cukup, hindari pantulan pada kartu berlaminasi. Seluruh gambar dipindai, QR tidak harus tepat di dalam kotak. Jendela tetap terbuka untuk siswa berikutnya.' + (det ? '' : ' <i>Mode QR — barcode batang pada sisi depan dibaca dengan scanner USB.</i>') + '</p>' });
+        const v = $('#cv', m.el), cf = $('#cf', m.el);
+        const mulai = async function (deviceId) {
+          stopStream(); const lokasi = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: 'environment' } };
+          stream = await navigator.mediaDevices.getUserMedia({ video: Object.assign({ width: { ideal: 1280 }, height: { ideal: 720 } }, lokasi), audio: false }); v.srcObject = stream; await v.play();
+        };
+        try { await mulai(); } catch (e) { m.close(); U.toast(pesanKamera(e), 'error', 7000); return; }
+        try { const dv = (await navigator.mediaDevices.enumerateDevices()).filter(function (d) { return d.kind === 'videoinput'; }); if (dv.length > 1) { const cur = stream && stream.getVideoTracks()[0] && stream.getVideoTracks()[0].getSettings().deviceId; $('#cam-bar', m.el).innerHTML = '<label class="sm mut" for="cam-sel">Kamera:</label><select class="sel" id="cam-sel" style="width:auto;min-height:36px;padding:4px 32px 4px 10px">' + dv.map(function (d, i) { return '<option value="' + esc(d.deviceId) + '"' + (d.deviceId === cur ? ' selected' : '') + '>' + esc(d.label || 'Kamera ' + (i + 1)) + '</option>'; }).join('') + '</select>'; $('#cam-sel', m.el).addEventListener('change', async function (e) { try { await mulai(e.target.value); } catch (er) { U.toast(pesanKamera(er), 'error', 6000); } }); } } catch (e) { /* abaikan */ }
+        const kanvas = document.createElement('canvas'), c2 = kanvas.getContext('2d', { willReadFrequently: true });
+        const baca = async function () {
+          if (!aktif) return;
+          try {
+            if (v.readyState >= 2 && v.videoWidth) {
+              let teks = '';
+              if (det) { const c = await det.detect(v); if (c.length) teks = c[0].rawValue; }
+              else { const sk = Math.min(1, 960 / v.videoWidth); kanvas.width = Math.round(v.videoWidth * sk); kanvas.height = Math.round(v.videoHeight * sk); c2.drawImage(v, 0, 0, kanvas.width, kanvas.height); const im = c2.getImageData(0, 0, kanvas.width, kanvas.height), q = window.jsQR(im.data, im.width, im.height, { inversionAttempts: 'dontInvert' }); if (q) teks = q.data; }
+              const now = Date.now();
+              if (teks && (teks !== last || now - lastT > 3000)) { last = teks; lastT = now; if (navigator.vibrate) navigator.vibrate(40); cf.className = 'scan-fb neutral'; cf.textContent = 'Terbaca, memproses…'; antri(teks, true, function (h) { cf.className = 'scan-fb ' + (h.ok ? 'ok' : 'no'); cf.textContent = (h.ok ? '✓ ' : '✕ ') + h.pesan; }); }
+            }
+          } catch (e) { if (det) { det = null; try { await muatJsQR(); } catch (er) { /* abaikan */ } } }   // detektor bawaan gagal → pakai jsQR
+          if (aktif) timer = setTimeout(baca, det ? 250 : 170);
+        };
+        baca();
       }
 
       // ---- awal ----

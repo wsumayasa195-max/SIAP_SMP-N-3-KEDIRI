@@ -163,7 +163,7 @@ Saat diminta **Password**, tempel **Personal Access Token** — layar tampak kos
 7. **Data Master → Jadwal:** isi jadwal pelajaran (hari, jam, kelas, mapel, guru).
 8. **Buat akun:** tab **Siswa → Buat akun** (siswa + orang tua, username = NIS) dan tab **Guru → Buat akun guru**. Unduh/cetak daftar kredensial — **hanya tampil sekali**. Pengguna wajib mengganti sandi saat masuk pertama.
 9. **Kartu Pelajar** (menu **Kartu Pelajar**, dua tab):
-   - **Desain & Pengaturan** (lakukan sekali): isi baris instansi/dinas, nama & alamat sekolah, judul, teks kaki; **unggah logo kiri, logo kanan, dan tanda tangan + stempel** kepala sekolah (PNG transparan paling rapi); pilih warna pita & aksen, watermark, dan nomor yang dicetak (**NISN** bila terisi, atau NIS); atur **sisi belakang** (petunjuk absensi, tempat/tanggal, nama & NIP pejabat, QR pribadi). Pratinjau depan & belakang berubah langsung → **Simpan desain kartu**. Desain berlaku untuk kartu cetak dan kartu digital siswa.
+   - **Desain & Pengaturan** (lakukan sekali): isi baris instansi/dinas, nama & alamat sekolah, judul, teks kaki; **unggah logo kiri, logo kanan, tanda tangan, dan cap/stempel** (PNG transparan paling rapi; cap boleh digabung dengan tanda tangan atau dipisah); pilih warna pita & aksen dan nomor yang dicetak (**NISN** bila terisi, atau NIS); atur **watermark** (sumber: logo kanan/kiri/gambar khusus, transparansi, ukuran, atau tombol **Hapus watermark**); atur **ukuran dan posisi tanda tangan & cap** dengan penggeser sampai tidak menimpa nama/NIP; atur **sisi belakang** (petunjuk absensi, tempat/tanggal, nama & NIP pejabat, QR pribadi). Pratinjau depan & belakang berubah langsung → **Simpan desain kartu**. Desain berlaku untuk kartu cetak dan kartu digital siswa.
    - **Cetak Kartu**: pilih kelas → centang siswa → pilih sisi (**Depan + Belakang** / Depan / Belakang) → **Cetak / Simpan PDF**. Kertas **A4**, 2 kolom (depan di kiri, belakang di kanan), ukuran CR80 85,6 × 54 mm, 5 baris per halaman. Di dialog cetak pilih *Simpan sebagai PDF* atau printer; matikan *Headers and footers*, skala **100%**.
    - **NISN** diisi per siswa di **Data Master → Siswa** (atau kolom `NISN` pada impor Excel/CSV).
    - **Foto siswa** diunggah dari **Data Master → Siswa → ✏️ Ubah → Unggah foto** (disimpan privat di Drive).
@@ -175,7 +175,7 @@ Saat diminta **Password**, tempel **Personal Access Token** — layar tampak kos
 12. **Pasang di HP:** buka situs di Chrome/Safari → *Tambahkan ke layar utama* (atau tombol **Pasang** yang muncul).
 
 ### Alur harian
-- **Guru:** Absensi → pilih kelas & mapel → scan kartu (scanner barcode USB / kamera HP) atau tandai manual → **Simpan Absensi**.
+- **Guru:** Absensi → pilih kelas & mapel → scan kartu (scanner barcode USB, atau tombol 📷 kamera untuk QR) atau tandai manual → **Simpan Absensi**.
 - **Siswa:** buka menu **Scan** → tunjukkan QR/kartu ke scanner kelas.
 - **Orang tua:** Beranda menampilkan ringkasan, riwayat, dan pengaturan notifikasi.
 - **TU:** Rekap → pilih bulan/kelas → **PDF** atau **Excel**.
@@ -194,15 +194,18 @@ Tunggu 1–2 menit, lalu **Ctrl+Shift+R** (muat ulang paksa). Jika masih versi l
 
 **Backend (setelah mengganti isi `.gs`):** Terapkan → **Kelola deployment** → ✏️ → **Versi: Versi baru** → **Terapkan**. URL `/exec` **tetap sama**, `config.js` tidak perlu diubah.
 
-### Pembaruan ke versi 1.2 (dari 1.0 atau 1.1)
-Versi 1.2: kartu pelajar depan-belakang + pengaturan desain, kolom NISN, zona waktu WITA, impor Excel, foto profil.
-1. **Backend:** ganti isi **semua berkas `.gs`** dan `appsscript.json` dengan versi terbaru (`Kode`, `Keamanan`, `Absensi`, `DataMaster`, `Notifikasi`, `CRM`, `Migrasi`) → simpan. *(Tempel `appsscript.json` agar zona waktu pemicu menjadi Asia/Makassar.)*
+### Pembaruan ke versi 1.3.1 (dari 1.0 – 1.3)
+Versi 1.3.1: pemindai QR kamera bekerja di semua peramban (pembaca QR bawaan); QR kartu belakang sedikit diperbesar.
+
+*Isi versi 1.3 (tetap berlaku):*
+Versi 1.3: pengaturan ukuran/posisi tanda tangan & cap, watermark khusus + hapus; (sejak 1.2) kartu depan-belakang + pengaturan desain, kolom NISN, zona waktu WITA, impor Excel, foto profil.
+1. **Backend:** jika Anda memperbarui dari versi 1.2 atau lebih lama, ganti isi **semua berkas `.gs`** dan `appsscript.json` dengan versi terbaru (jika sudah di 1.3, **lewati langkah 1–3**: versi 1.3.1 hanya mengubah frontend) (`Kode`, `Keamanan`, `Absensi`, `DataMaster`, `Notifikasi`, `CRM`, `Migrasi`) → simpan. *(Tempel `appsscript.json` agar zona waktu pemicu menjadi Asia/Makassar.)*
 2. Pilih fungsi **`setupAppEnvironment`** → **Jalankan** (aman diulang: hanya menambah kolom baru `Foto`/`NISN`; data & sandi tidak berubah; tidak membuat database baru).
 3. **Terapkan → Kelola deployment → ✏️ → Versi baru → Terapkan.**
-4. **Frontend:** ekstrak `siap-update-v1.2.zip`, salin **isi** folder `siap-smpn3-kediri` ke atas folder kerja Anda (pilih *Replace/Timpa*). ZIP pembaruan **tidak berisi `js/config.js`**, jadi URL Anda tidak tertimpa. Lalu:
+4. **Frontend:** ekstrak `siap-update-v1.3.1.zip`, salin **isi** folder `siap-smpn3-kediri` ke atas folder kerja Anda (pilih *Replace/Timpa*). ZIP pembaruan **tidak berisi `js/config.js`**, jadi URL Anda tidak tertimpa. Lalu:
    ```bash
    git add .
-   git commit -m "Update v1.2"
+   git commit -m "Update v1.3.1"
    git push
    ```
 5. Tunggu 1–2 menit, buka situs, tekan **Ctrl+Shift+R**.
@@ -223,7 +226,7 @@ Versi 1.2: kartu pelajar depan-belakang + pengaturan desain, kolom NISN, zona wa
 | “Terlalu banyak percobaan” | Akun terkunci 15 menit setelah 5× salah sandi. Tunggu, atau TU reset sandi. |
 | Lupa sandi darurat | Editor Apps Script → jalankan fungsi `resetAksesDarurat` → lihat log. |
 | WA tidak terkirim | Cek Notifikasi → **Gagal** (alasan tercantum) · token benar · perangkat Fonnte “connect” · nomor orang tua valid (08…). |
-| Scan kamera tidak ada | Perlu Chrome Android/desktop & HTTPS. Alternatif: scanner barcode USB atau ketik NIS. |
+| Scan kamera: “peramban belum mendukung” / kamera tidak mau menyala | Versi 1.3.1+ memakai pembaca QR bawaan aplikasi sehingga jalan di Chrome/Edge/Firefox/Safari (komputer maupun HP). Syaratnya **HTTPS** dan **izin kamera** (klik ikon gembok di sebelah alamat → Kamera → Izinkan). Tutup aplikasi lain yang memakai kamera (Zoom/Meet). Arahkan ke **QR di sisi belakang kartu** atau QR di HP siswa (±10–20 cm, cahaya cukup). Barcode batang di sisi depan dibaca scanner USB. Alternatif: ketik NIS. |
 | Excel diunduh sebagai CSV | Otorisasi Drive belum lengkap — jalankan ulang fungsi apa pun di editor & izinkan. CSV tetap dapat dibuka di Excel. |
 | Respons pertama lambat (3–8 dtk) | Server “dingin”. Pemicu `keepWarm` menghangatkannya tiap 5 menit pada jam sekolah. |
 
